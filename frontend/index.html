@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="forest">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="WaveXtract — YouTube Video & Audio Downloader for Windows. Download videos, music, and playlists with quality control." />
+  <title>WaveXtract — YouTube Downloader</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/animations.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+
+  <!-- Favicon (inline SVG data URI) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       App Shell
+       ═══════════════════════════════════════════════════════ -->
+  <div class="app-shell">
+
+    <!-- ── Navigation Rail ─────────────────────────────── -->
+    <nav class="nav-rail" id="nav-rail" aria-label="Main navigation">
+      <!-- Logo -->
+      <div class="nav-rail__logo">
+        <div class="nav-rail__logo-icon" aria-hidden="true">
+          <div class="nav-rail__logo-bar"></div>
+          <div class="nav-rail__logo-bar"></div>
+          <div class="nav-rail__logo-bar"></div>
+          <div class="nav-rail__logo-bar"></div>
+          <div class="nav-rail__logo-bar"></div>
+        </div>
+        <span class="nav-rail__logo-text">Wave</span>
+      </div>
+
+      <div class="nav-rail__items">
+        <!-- Home -->
+        <button class="nav-rail__item nav-rail__item--active" data-page="home" aria-label="Home">
+          <div class="nav-rail__item-indicator">
+            <span class="material-symbols-rounded">home</span>
+          </div>
+          <span class="nav-rail__item-label">Home</span>
+        </button>
+
+        <!-- Downloads Queue -->
+        <button class="nav-rail__item" data-page="queue" aria-label="Download Queue" style="position:relative">
+          <div class="nav-rail__item-indicator">
+            <span class="material-symbols-rounded">download</span>
+          </div>
+          <span class="nav-rail__item-label">Queue</span>
+          <span id="queue-badge" style="
+            display: none;
+            position: absolute;
+            top: 2px;
+            right: 10px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: var(--md-sys-color-error);
+            color: var(--md-sys-color-on-error);
+            font: var(--md-type-label-small);
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+          ">0</span>
+        </button>
+
+        <!-- Settings -->
+        <button class="nav-rail__item" data-page="settings" aria-label="Settings">
+          <div class="nav-rail__item-indicator">
+            <span class="material-symbols-rounded">settings</span>
+          </div>
+          <span class="nav-rail__item-label">Settings</span>
+        </button>
+      </div>
+
+      <div class="nav-rail__spacer"></div>
+
+      <!-- Theme quick-toggle (bottom of rail) -->
+      <button class="nav-rail__item" data-page="settings" aria-label="Theme" data-tooltip="Change theme">
+        <div class="nav-rail__item-indicator">
+          <span class="material-symbols-rounded">palette</span>
+        </div>
+        <span class="nav-rail__item-label">Theme</span>
+      </button>
+    </nav>
+
+
+    <!-- ── Main Content ────────────────────────────────── -->
+    <main class="main-content">
+
+      <!-- ╔═══════════════════════════════════════════════╗
+           ║ HOME PAGE                                     ║
+           ╚═══════════════════════════════════════════════╝ -->
+      <div class="page" data-page="home" style="display: block">
+
+        <!-- Dependency warnings -->
+        <div id="dep-warning"></div>
+
+        <!-- Page Header -->
+        <div class="page-header animate-fade-in-up">
+          <h1 class="page-header__title">
+            <span style="color: var(--md-sys-color-primary)">Wave</span>Xtract
+          </h1>
+        </div>
+
+        <!-- URL Input -->
+        <div class="url-section animate-fade-in-up" style="animation-delay: 50ms">
+          <div class="url-input-row">
+            <div class="search-field">
+              <span class="search-field__icon material-symbols-rounded">link</span>
+              <input
+                type="url"
+                class="search-field__input"
+                id="url-input"
+                placeholder="Paste a YouTube video or playlist URL..."
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="YouTube URL"
+              />
+            </div>
+            <button class="btn btn-filled" id="fetch-btn">
+              <span class="material-symbols-rounded">search</span>
+              Fetch
+            </button>
+          </div>
+        </div>
+
+        <!-- Results (video info + options appear here) -->
+        <div id="results-container" class="stagger-children"></div>
+
+      </div>
+
+
+      <!-- ╔═══════════════════════════════════════════════╗
+           ║ QUEUE PAGE                                    ║
+           ╚═══════════════════════════════════════════════╝ -->
+      <div class="page" data-page="queue" style="display: none">
+
+        <div class="page-header">
+          <h1 class="page-header__title">Download Queue</h1>
+          <div class="page-header__actions">
+            <button class="btn btn-tonal" onclick="window.__openFolder()">
+              <span class="material-symbols-rounded icon-sm">folder_open</span>
+              Open Folder
+            </button>
+            <button class="btn btn-outlined" onclick="window.__clearCompleted()">
+              <span class="material-symbols-rounded icon-sm">delete_sweep</span>
+              Clear Done
+            </button>
+          </div>
+        </div>
+
+        <div class="queue-list" id="queue-list">
+          <div class="queue-empty">
+            <span class="material-symbols-rounded queue-empty__icon">inbox</span>
+            <div class="queue-empty__text">No downloads yet.<br>Paste a YouTube URL to get started.</div>
+          </div>
+        </div>
+
+      </div>
+
+
+      <!-- ╔═══════════════════════════════════════════════╗
+           ║ SETTINGS PAGE                                 ║
+           ╚═══════════════════════════════════════════════╝ -->
+      <div class="page" data-page="settings" style="display: none">
+
+        <div class="page-header">
+          <h1 class="page-header__title">Settings</h1>
+        </div>
+
+        <div id="settings-content">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast container (managed by components.js) -->
+
+  <!-- App Script -->
+  <script type="module" src="/js/app.js"></script>
+
+</body>
+</html>
