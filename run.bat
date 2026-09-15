@@ -1,4 +1,6 @@
 @echo off
+:: Use UTF-8 so the box-drawing characters below render correctly
+chcp 65001 >nul
 title WaveXtract — YouTube Downloader
 color 0A
 echo.
@@ -37,6 +39,15 @@ echo.
 :: ─── Check FFmpeg ───────────────────────────────────────
 echo [2/4] Checking FFmpeg...
 ffmpeg -version >nul 2>&1
+if not errorlevel 1 goto :ffmpeg_check_done
+:: Not in PATH - look for a winget install (Gyan.FFmpeg) and add its bin folder
+for /d %%d in ("%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg*") do (
+    for /d %%b in ("%%d\ffmpeg-*") do (
+        if exist "%%b\bin\ffmpeg.exe" set "PATH=%%b\bin;%PATH%"
+    )
+)
+:ffmpeg_check_done
+ffmpeg -version >nul 2>&1
 if errorlevel 1 (
     echo.
     echo  WARNING: FFmpeg not found in PATH.
@@ -66,11 +77,11 @@ call venv\Scripts\activate.bat
 
 :: Install/update dependencies
 echo       Installing dependencies...
-pip install -r requirements.txt --quiet --disable-pip-version-check
+pip install -r requirements.txt --upgrade yt-dlp --quiet --disable-pip-version-check
 if errorlevel 1 (
     echo.
     echo  ERROR: Failed to install dependencies.
-    echo  Try running: pip install -r requirements.txt
+    echo  Try running: pip install -r requirements.txt --upgrade yt-dlp
     echo.
     pause
     exit /b 1
