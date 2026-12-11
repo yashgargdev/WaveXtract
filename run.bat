@@ -1,4 +1,11 @@
 @echo off
+:: Always run from the WaveXtract project directory (even if launched as Admin or from another folder)
+cd /d "%~dp0"
+:: Remember install path so WaveXtract.bat works even if copied elsewhere
+set "APP_DIR=%~dp0"
+if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
+if not exist "%LOCALAPPDATA%\WaveXtract" mkdir "%LOCALAPPDATA%\WaveXtract" >nul 2>&1
+> "%LOCALAPPDATA%\WaveXtract\install_dir.txt" echo %APP_DIR%
 :: Use UTF-8 so the box-drawing characters below render correctly
 chcp 65001 >nul
 title WaveXtract — YouTube Downloader
@@ -47,6 +54,8 @@ for /d %%d in ("%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg*") do (
     )
 )
 :ffmpeg_check_done
+:: Also add MKVToolNix to session PATH if installed in default location
+if exist "C:\Program Files\MKVToolNix\mkvmerge.exe" set "PATH=C:\Program Files\MKVToolNix;%PATH%"
 ffmpeg -version >nul 2>&1
 if errorlevel 1 (
     echo.
@@ -77,11 +86,11 @@ call venv\Scripts\activate.bat
 
 :: Install/update dependencies
 echo       Installing dependencies...
-pip install -r requirements.txt --upgrade yt-dlp --quiet --disable-pip-version-check
+venv\Scripts\python.exe -m pip install -r "%~dp0requirements.txt" --upgrade "yt-dlp[default]" --quiet --disable-pip-version-check
 if errorlevel 1 (
     echo.
     echo  ERROR: Failed to install dependencies.
-    echo  Try running: pip install -r requirements.txt --upgrade yt-dlp
+    echo  Try running: pip install -r requirements.txt --upgrade "yt-dlp[default]"
     echo.
     pause
     exit /b 1
@@ -108,11 +117,13 @@ echo  ║                                                  ║
 echo  ╚══════════════════════════════════════════════════╝
 echo.
 
-:: Open browser after a short delay
-start "" "http://localhost:8811"
+:: Open browser after a short delay so the server is ready
+start "" /b cmd /c "timeout /t 2 /nobreak >nul & start "" http://localhost:8811"
 
-:: Start the server
-python -m uvicorn backend.app:app --host 127.0.0.1 --port 8811 --reload
+:: Start the server (pass --dev for auto-reload)
+set "UVICORN_EXTRA="
+if /i "%~1"=="--dev" set "UVICORN_EXTRA=--reload"
+venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8811 %UVICORN_EXTRA%
 
 :: If server exits
 echo.

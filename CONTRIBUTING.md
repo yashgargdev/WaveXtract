@@ -25,10 +25,12 @@ First off, thank you for considering contributing to WaveXtract! It's people lik
    git clone https://github.com/yashgargdev/WaveXtract.git
    cd WaveXtract
    ```
-2. Set up a virtual environment and run the launcher:
+2. Make sure **Python 3.11+** and **FFmpeg** (`winget install Gyan.FFmpeg`) are installed.
+3. Run the launcher in development mode (enables auto-reload on file changes):
    ```bash
-   run.bat
+   WaveXtract.bat --dev
    ```
+   *(Or run `run.bat --dev` directly.)*
 
 ## Code Style
 * Keep frontend design strictly matching **Material Design 3 (Material You)** guidelines.

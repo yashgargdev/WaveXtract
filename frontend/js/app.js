@@ -495,7 +495,7 @@ function renderSettingsPage() {
       <div class="settings-row">
         <div class="settings-row__label">
           <span class="settings-row__label-title">WaveXtract</span>
-          <span class="settings-row__label-subtitle">Version 1.0.0 — YouTube Video & Audio Downloader</span>
+          <span class="settings-row__label-subtitle">Version 1.1.0 — YouTube Video & Audio Downloader</span>
         </div>
       </div>
       <div class="settings-row">

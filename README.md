@@ -5,6 +5,7 @@ A powerful local-only desktop application for downloading YouTube videos and aud
 Created by **[Yash Garg](https://github.com/yashgargdev)**.
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-blue?logo=github&style=for-the-badge)](https://github.com/yashgargdev/WaveXtract)
+[![GitHub Release](https://img.shields.io/github/v/release/yashgargdev/WaveXtract?style=for-the-badge&color=success)](https://github.com/yashgargdev/WaveXtract/releases)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue?style=for-the-badge&logo=python)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
@@ -26,34 +27,47 @@ Created by **[Yash Garg](https://github.com/yashgargdev)**.
 1. **Python 3.11+** — [Download from python.org](https://www.python.org/downloads/)
    - ✅ Check "Add Python to PATH" during installation
 2. **FFmpeg** — Required for video merging and format conversion
-   - [Download FFmpeg](https://www.gyan.dev/ffmpeg/builds/)
-   - Extract and add the `bin` folder to your system PATH
+   - Quick install via winget: `winget install Gyan.FFmpeg`
+   - Or [Download FFmpeg](https://www.gyan.dev/ffmpeg/builds/) and add its `bin` folder to your system PATH
 
 ### Optional
 - **MKVToolNix** — Enhanced MKV handling with multiple audio tracks
-  - [Download MKVToolNix](https://mkvtoolnix.download/downloads.html)
+  - Quick install via winget: `winget install MoritzBunkus.MKVToolNix`
+  - Or [Download MKVToolNix](https://mkvtoolnix.download/downloads.html)
 
 ## 🚀 Setup and Run Guide
 
 Follow these steps to set up and run WaveXtract on your Windows machine:
 
-### 1. Clone the Repository
-Clone this repository to your local machine:
-```bash
-git clone https://github.com/yashgargdev/WaveXtract.git
-cd WaveXtract
-```
+### 1. Download or Clone
+- **From GitHub Releases (Easiest):** Download the latest `.zip` from the [Releases](https://github.com/yashgargdev/WaveXtract/releases) page and extract it anywhere (e.g., `C:\Apps\WaveXtract`).
+- **Or Clone with Git:**
+  ```bash
+  git clone https://github.com/yashgargdev/WaveXtract.git
+  cd WaveXtract
+  ```
 
-### 2. Run the Application
+### 2. Install & Run
 
-#### Option A: One-Click Startup (Recommended)
-Simply double-click the **`run.bat`** file in the project folder. This script will automatically:
+#### Option A: Install to System — Run from Anywhere (Recommended)
+Double-click **`install.bat`** inside the WaveXtract folder. This will:
+- Register your WaveXtract installation folder automatically
+- Add **WaveXtract** to your User `PATH` (so you can type `WaveXtract` in any terminal or `Win+R`)
+- Create **Desktop** and **Start Menu** shortcuts
+- Allow you to copy **`WaveXtract.bat`** anywhere on your PC and run it
+
+To remove shortcuts and PATH entries later, run **`uninstall.bat`** (your downloads are never deleted).
+
+#### Option B: Portable One-Click Launch
+Double-click **`WaveXtract.bat`** (or **`run.bat`**) inside the project folder. It will automatically:
 - Check for Python and FFmpeg installation
 - Create a Python virtual environment (`venv`) if it doesn't exist
 - Install and update all required dependencies (`requirements.txt`)
 - Free up port `8811` if it is being blocked by a stale process
 - Start the FastAPI backend server
 - Open your default web browser to **`http://localhost:8811`**
+
+*(Tip: Run `WaveXtract.bat --dev` if you want auto-reload enabled while developing.)*
 
 #### Option B: Manual Setup
 If you prefer to run it manually in your terminal:
@@ -107,7 +121,11 @@ WaveXtract/
 │       └── components.js   # Reusable UI builders
 ├── downloads/           # Downloaded files (default)
 ├── requirements.txt
-├── run.bat              # One-click launcher
+├── WaveXtract.bat       # Portable launcher (works from anywhere)
+├── install.bat          # Adds Desktop/Start Menu shortcuts & PATH
+├── uninstall.bat        # Removes shortcuts & PATH entry
+├── run.bat              # Core startup script
+├── CHANGELOG.md         # Version history
 └── README.md
 ```
 

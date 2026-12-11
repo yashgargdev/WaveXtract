@@ -3,11 +3,12 @@ WaveXtract — Main FastAPI Application
 Entry point for the server. Serves the API and static frontend files.
 """
 
+from contextlib import asynccontextmanager
 import logging
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,61 +27,12 @@ logging.basicConfig(
 logger = logging.getLogger("wavextract")
 
 # ---------------------------------------------------------------------------
-# App creation
-# ---------------------------------------------------------------------------
-app = FastAPI(
-    title="WaveXtract",
-    description="YouTube Video & Audio Downloader",
-    version="1.0.0",
-)
-
-# CORS — only allow localhost
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:8811", "http://127.0.0.1:8811"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# ---------------------------------------------------------------------------
-# Mount API routes
-# ---------------------------------------------------------------------------
-app.include_router(api_router)
-
-# ---------------------------------------------------------------------------
-# Serve frontend static files
-# ---------------------------------------------------------------------------
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-
-# Mount static directories
-app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
-app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
-app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIR / "assets")), name="assets")
-
-
-@app.get("/")
-async def serve_index():
-    """Serve the main SPA HTML page."""
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
-
-
-@app.get("/favicon.ico")
-async def favicon():
-    """Serve favicon."""
-    favicon_path = FRONTEND_DIR / "assets" / "favicon.ico"
-    if favicon_path.exists():
-        return FileResponse(str(favicon_path))
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
-
-
-# ---------------------------------------------------------------------------
-# Startup / shutdown events
+# Lifespan (startup / shutdown)
 # ---------------------------------------------------------------------------
 
-@app.on_event("startup")
-async def on_startup():
-    """Run on server startup."""
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Run startup and shutdown tasks."""
     logger.info("=" * 60)
     logger.info("  WaveXtract — YouTube Downloader")
     logger.info("  Running at http://localhost:8811")
@@ -106,11 +58,60 @@ async def on_startup():
         )
 
     logger.info("=" * 60)
+    yield
 
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    """Clean up on server shutdown."""
     from backend.queue_manager import queue_manager
     queue_manager.shutdown()
     logger.info("WaveXtract server shut down.")
+
+
+# ---------------------------------------------------------------------------
+# App creation
+# ---------------------------------------------------------------------------
+app = FastAPI(
+    title="WaveXtract",
+    description="YouTube Video & Audio Downloader",
+    version="1.1.0",
+    lifespan=lifespan,
+)
+
+# CORS — only allow localhost
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8811", "http://127.0.0.1:8811"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ---------------------------------------------------------------------------
+# Mount API routes
+# ---------------------------------------------------------------------------
+app.include_router(api_router)
+
+# ---------------------------------------------------------------------------
+# Serve frontend static files
+# ---------------------------------------------------------------------------
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+# Mount static directories
+ASSETS_DIR = FRONTEND_DIR / "assets"
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
+app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
+app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
+
+
+@app.get("/")
+async def serve_index():
+    """Serve the main SPA HTML page."""
+    return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+
+@app.get("/favicon.ico")
+async def favicon():
+    """Serve favicon."""
+    favicon_path = ASSETS_DIR / "favicon.ico"
+    if favicon_path.exists():
+        return FileResponse(str(favicon_path))
+    return Response(status_code=204)

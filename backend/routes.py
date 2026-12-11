@@ -10,6 +10,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -26,25 +27,29 @@ router = APIRouter(prefix="/api")
 # SSE Progress streaming
 # ---------------------------------------------------------------------------
 
-# Thread-safe queue for SSE events
+# Thread-safe queue list for SSE events
 _sse_queues: list[queue.Queue] = []
-_sse_lock = asyncio.Lock()
+_sse_lock = threading.Lock()
 
 
 def _broadcast_progress(task_dict: dict):
     """Called by the queue manager on every progress update (from worker thread)."""
     event_data = json.dumps(task_dict, ensure_ascii=False)
     dead_queues = []
-    for q in _sse_queues:
+    with _sse_lock:
+        queues_snapshot = list(_sse_queues)
+    for q in queues_snapshot:
         try:
             q.put_nowait(event_data)
         except queue.Full:
             dead_queues.append(q)
-    for q in dead_queues:
-        try:
-            _sse_queues.remove(q)
-        except ValueError:
-            pass
+    if dead_queues:
+        with _sse_lock:
+            for q in dead_queues:
+                try:
+                    _sse_queues.remove(q)
+                except ValueError:
+                    pass
 
 
 # Register the broadcast callback
@@ -55,7 +60,8 @@ queue_manager.set_progress_callback(_broadcast_progress)
 async def sse_progress(request: Request):
     """Server-Sent Events endpoint for real-time download progress."""
     q: queue.Queue = queue.Queue(maxsize=200)
-    _sse_queues.append(q)
+    with _sse_lock:
+        _sse_queues.append(q)
 
     async def event_generator():
         try:
@@ -69,10 +75,11 @@ async def sse_progress(request: Request):
                     await asyncio.sleep(0.3)
                     yield ": keepalive\n\n"
         finally:
-            try:
-                _sse_queues.remove(q)
-            except ValueError:
-                pass
+            with _sse_lock:
+                try:
+                    _sse_queues.remove(q)
+                except ValueError:
+                    pass
 
     return StreamingResponse(
         event_generator(),
@@ -153,7 +160,7 @@ async def fetch_info(req: InfoRequest):
 
     try:
         # Run in thread to avoid blocking the event loop
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         info = await loop.run_in_executor(None, downloader.fetch_info, url)
         return info
     except ValueError as e:
@@ -271,7 +278,7 @@ async def open_download_folder():
     """Open the downloads folder in Windows Explorer."""
     download_dir = settings.ensure_download_dir()
     try:
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         if sys.platform == "win32":
             # Ensure the directory exists first
             os.makedirs(download_dir, exist_ok=True)
@@ -289,7 +296,7 @@ async def open_download_folder():
 @router.post("/browse-folder")
 async def browse_folder():
     """Open a native folder picker dialog and return the selected path."""
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
 
     def _pick_folder():
         current_dir = settings.get("download_dir", "")
